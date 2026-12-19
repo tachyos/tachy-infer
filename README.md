@@ -64,6 +64,12 @@ python3 tools/check_design.py
 cargo test --workspace --locked
 ```
 
+## 开源策略与许可
+
+本仓库依据 Apache License 2.0 开源，完整条款见 `LICENSE`。
+
+我们保留调整、修改开源策略和许可条款的权利。调整后的策略和条款适用于其公布后的版本；既有版本仍以发布时附带的许可条款为准。
+
 ## 更改记录
 
 - v0.3（2026-12-18）：增加五类框架的能力特性门、AdapterReceipt 和启动前证据验证，仍不宣称真实框架已接入。

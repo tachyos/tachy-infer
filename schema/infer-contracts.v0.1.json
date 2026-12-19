@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/tachyos/tachy-infer/main/schema/infer-contracts.v0.1.json",
+  "title": "Tachy Infer Contracts v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "graph_artifact",
+    "incremental_plan",
+    "state_contract",
+    "backend_variant"
+  ],
+  "properties": {
+    "graph_artifact": {
+      "$ref": "#/$defs/graph_artifact"
+    },
+    "incremental_plan": {
+      "$ref": "#/$defs/incremental_plan"
+    },
+    "state_contract": {
+      "$ref": "#/$defs/state_contract"
+    },
+    "backend_variant": {
+      "$ref": "#/$defs/backend_variant"
+    }
+  },
+  "$defs": {
+    "graph_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_id",
+        "source_digest",
+        "weights_digest",
+        "framework_version",
+        "graph_digest",
+        "compiler_revision",
+        "signature_ref"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weights_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "framework_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "graph_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "compiler_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "incremental_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan_id",
+        "graph_artifact_id",
+        "proof_status",
+        "replay_reasons",
+        "numerical_tolerance_ppm",
+        "signature_ref"
+      ],
+      "properties": {
+        "plan_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "graph_artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proof_status": {
+          "enum": [
+            "proven",
+            "conservative",
+            "generic",
+            "replay_only"
+          ]
+        },
+        "replay_reasons": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "guard_failed",
+              "state_unavailable",
+              "layout_mismatch",
+              "unsupported_operator",
+              "numerical_tolerance_exceeded"
+            ]
+          }
+        },
+        "required_layout": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "numerical_tolerance_ppm": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "state_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state_id",
+        "producer_key",
+        "logical_coordinate_system",
+        "retention_rule",
+        "recoverability_set",
+        "sharing_policy",
+        "tenant_scope",
+        "layout_fingerprint",
+        "update_law_digest"
+      ],
+      "properties": {
+        "state_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producer_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "logical_coordinate_system": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retention_rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recoverability_set": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sharing_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tenant_scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layout_fingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "update_law_digest": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "backend_variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "runtime_abi",
+        "provider_revision",
+        "precision",
+        "kernel_mapping_digest",
+        "reference_decomposition",
+        "engine_digest",
+        "device_arch",
+        "environment_epoch",
+        "provenance_ref",
+        "signature_ref"
+      ],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime_abi": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kernel_mapping_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reference_decomposition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "engine_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "device_arch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environment_epoch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

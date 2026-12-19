@@ -1,0 +1,75 @@
+# TachyInfer 开发计划
+
+> 文内版本 **v0.2**（2026-12-19）。
+
+## 核心原则
+
+**数据安全和性能两手都要抓，两手都要硬，数据安全和性能在我们的生态系统中永远都是第一位重要的。**
+
+## 阶段
+
+| 阶段 | 工作 | 退出条件 |
+|---|---|---|
+| I0 | Rust 合同、JSON Schema、参考执行器、Replay 原因 | 往返、负向字段、确定性参考结果通过 |
+| I1 | `InferPlan`、`StateContract`、`BackendVariant` 和 Planner | 同一输入得到同一摘要，租户、布局、纪元和策略漂移被拒绝 |
+| I2 | vLLM Provider | 已完成合同适配切片。真实进程、取消、KV 绑定、Completion 和基线性能证据仍待节点集成 |
+| I3 | SGLang Provider | 已完成合同适配切片。Radix 前缀、结构化输出、PD/HiCache 和状态回退仍待真实运行时证据 |
+| I4 | TensorRT-LLM Provider | 已完成合同适配切片。Spark CUDA/TensorRT、ABI、引擎摘要和性能证据仍待实机 |
+| I5 | TGI 兼容 Provider | 已完成兼容合同切片。旧服务迁移、接口兼容和版本差异仍待实机 |
+| I6 | DeepSpeed-FastGen Provider | 已完成特性合同切片。blocked KV、Dynamic SplitFuse 和架构矩阵仍待实机 |
+| I7 | Loom/Warp/Console 联合 | 文档生成计划、Console 审阅、Loom 租约、Warp Activation、测试和回滚闭环 |
+| I8 | M6 与 Spark 双节点案例 | M6 脱敏、Spark 分析、M6 校验和人工批准的安全证据 |
+
+### Data Layer 承诺协同门
+
+I7 及其后所有 Provider 都可以携带 Data Layer 的不透明 `DataDemand` 和可选
+`DataPerformanceCommitment` 引用。`Estimate` 只用于带校准引用的软排序，
+`Reservation` 才能在声明前置条件满足时参与 deadline 或 `max_queue_wait` 的可行性门。
+TachyInfer 不创建第二套 `DataObjectRef`、`DataLease` 或 `Completion`，也不在 Provider
+RPC 热路径同步查询数据层。
+
+退出条件包括承诺过期、环境纪元漂移、布局不符、签名不匹配和数据层不可用时的安全回退，
+以及承诺违约不改变推理正确性、权限和 fencing 事实的负向测试。
+
+## 接入顺序
+
+1. 先用参考执行器固定合同和 Replay 语义。
+2. 以 vLLM 作为通用 NVIDIA 基线，建立 Provider Adapter 的最小闭环。
+3. 接入 SGLang，重点验证结构化生成、共享前缀、PD 解耦和 HiCache 状态合同。
+4. 接入 TensorRT-LLM，重点验证 Spark 上 CUDA、驱动、运行时 ABI、引擎和精度事实。
+5. 保留 TGI 兼容路径，用于迁移和正确性对照，不把维护模式组件作为新内核方向。
+6. 接入 DeepSpeed-FastGen，用于 Dynamic SplitFuse 和 blocked KV 的特定组合对照。
+7. 通过 Loom 和 Warp 统一所有后端的租约、资源、fencing、Completion 和回滚。
+
+## 每个 Provider 的共同门
+
+- 不能以框架内部 scheduler 代替 Loom 的 Run 和 Quantum 权威。
+- 不能以 KV cache hit 代替 Tachy DataObjectRef、StateLease 和布局校验。
+- 不能把 engine、wheel、kernel 或镜像标签当作完整制品身份。
+- 不能在缺少签名、摘要、环境纪元或 Provider revision 时进入 proven。
+- 不能把框架吞吐数字直接推广到其他模型、硬件、轨迹或质量条件。
+- 取消、崩溃、旧 Activation、部分 KV、状态丢失和不确定外部结果都必须可重放。
+- 每个后端都必须保留完整 Replay 或安全重算路径。
+
+## 性能实验
+
+所有框架使用相同模型修订、Tokenizer、量化、输入轨迹、输出质量、SLO、数据命中条件和并发曲线。至少记录
+
+- TTFT、TPOT、E2E、JCT
+- 请求吞吐、合格 Token 和成功任务
+- GPU、CPU、ANE、统一内存和显存压力
+- KV 命中、复制字节、网络流量和恢复流量
+- 预热、编译、加载、排空和回滚时间
+- 错误、拒绝、不确定结果和安全事件
+
+未形成可复现基线前不发布性能倍数。
+
+## 当前状态
+
+I0 已完成 Rust 合同参考切片。I1 已完成 `InferPlan` 硬约束选择和跨层引用。I2 至 I6 已完成框架无关的 Provider Adapter Registry 合同切片，未宣称真实框架进程已接入。I7 至 I8 需要 Loom、Warp、Console 和 M6/Spark 实机集成。
+
+## 更改记录
+
+- v0.1（2026-12-18）：建立 Provider 适配顺序、合同门、性能对照和 Loom/Warp/Console 联合路线。
+- v0.2（2026-12-18）：完成 I1 计划选择和 I2-I6 五类框架 Adapter Registry 合同切片，明确真实运行时证据仍是后续退出条件。
+- v0.3（2026-12-19）：补充 Data Layer `DataPerformanceCommitment` 的不透明引用、Estimate/Reservation 语义、Provider 热路径边界和承诺违约回退门。

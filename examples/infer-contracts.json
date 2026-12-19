@@ -1,0 +1,47 @@
+{
+  "graph_artifact": {
+    "artifact_id": "graph:model-1",
+    "source_digest": "sha256:source",
+    "weights_digest": "sha256:weights",
+    "framework_version": "torch-export:2.x",
+    "graph_digest": "sha256:graph",
+    "compiler_revision": "infer-local-v0.1",
+    "signature_ref": "sig:graph:model-1"
+  },
+  "incremental_plan": {
+    "plan_id": "plan:model-1",
+    "graph_artifact_id": "graph:model-1",
+    "proof_status": "proven",
+    "replay_reasons": [],
+    "required_layout": "paged-kv-v1",
+    "numerical_tolerance_ppm": 20,
+    "signature_ref": "sig:plan:model-1"
+  },
+  "state_contract": {
+    "state_id": "state:model-1",
+    "producer_key": "producer:attention-kv",
+    "logical_coordinate_system": "sequence-position",
+    "retention_rule": "causal-prefix",
+    "recoverability_set": [
+      "full-prefix-replay",
+      "checkpoint:state:model-1"
+    ],
+    "sharing_policy": "tenant-and-policy-scoped",
+    "tenant_scope": "tenant-a",
+    "layout_fingerprint": "paged-kv-v1",
+    "update_law_digest": "sha256:update-law"
+  },
+  "backend_variant": {
+    "backend": "reference",
+    "runtime_abi": "warp-abi-v0",
+    "provider_revision": "mock-v1",
+    "precision": "bf16",
+    "kernel_mapping_digest": "sha256:kernel-map",
+    "reference_decomposition": "reference:full-prefix",
+    "engine_digest": "sha256:engine",
+    "device_arch": "sm_100",
+    "environment_epoch": "env-1",
+    "provenance_ref": "provenance:reference",
+    "signature_ref": "sig:backend:reference"
+  }
+}

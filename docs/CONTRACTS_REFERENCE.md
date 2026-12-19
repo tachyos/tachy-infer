@@ -12,7 +12,7 @@
 
 ## 跨仓契约桥接
 
-跨仓引用、`InferPlan` 与 `IncrementalPlan` 的关系，以及 `LogicalPlan → PlanBundle` 数据执行链，统一见生态权威文档 [`CONTRACT_REFERENCE_AND_PLAN_BUNDLE_BRIDGE.md`](https://gitee.com/klcola/tachy-ecosystem/blob/main/docs/CONTRACT_REFERENCE_AND_PLAN_BUNDLE_BRIDGE.md)。本文只保留 TachyInfer 的实现范围。
+跨仓引用、`InferPlan` 与 `IncrementalPlan` 的关系，以及 `LogicalPlan → PlanBundle` 数据执行链，统一见生态权威文档 `tachy-ecosystem/docs/CONTRACT_REFERENCE_AND_PLAN_BUNDLE_BRIDGE.md`。本文只保留 TachyInfer 的实现范围。
 
 `IncrementalPlan` 是参考增量执行器的证明和回放切片。它可以成为编译证据，不能被 Loom 或 Warp 直接当作生产执行计划。
 `InferPlan` 是部署级、签名的推理执行计划。Loom 和 Warp 只引用 `InferPlan` 与 `BackendVariant`，不复制数据层的 `DataObjectRef`、`PlanBundle` 或 `Completion`。

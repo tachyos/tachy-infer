@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gitee.com/klcola/tachy-infer-contracts/schema/infer-contracts.v0.1.json",
+  "$id": "https://raw.githubusercontent.com/tachyos/tachy-infer/main/schema/infer-contracts.v0.1.json",
   "title": "Tachy Infer Contracts v0.1",
   "type": "object",
   "additionalProperties": false,

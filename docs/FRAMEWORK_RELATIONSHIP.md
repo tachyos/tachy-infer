@@ -30,7 +30,7 @@ Tachy Data Layer
 
 数据执行链必须在同一张跨仓图中保持可见。TachyInfer 产生 `InferPlan` 和 `BackendVariant`，数据层由 `DataDemand` 进入 Connector 的 `LogicalPlan`，再由 Exec 编译为 `PlanBundle`，通过 `TransferRequest` 执行并以 `Completion` 发布事实。`InferPlan` 负责模型计算计划，`PlanBundle` 负责数据执行计划，两者使用 `run_id`、`run_epoch`、`quantum_id`、`activation_id`、布局指纹和环境纪元关联，不能互相替代。
 
-`IncrementalPlan` 只属于 TachyInfer 参考执行器的证明与回放切片。Loom 和 Warp 直接引用部署级 `InferPlan`，需要证明信息时引用签名的证明附件。完整的引用格式、可空性和迁移规则见生态权威文档 `tachy-ecosystem/docs/CONTRACT_REFERENCE_AND_PLAN_BUNDLE_BRIDGE.md`。
+`IncrementalPlan` 只属于 TachyInfer 参考执行器的证明与回放切片。Loom 和 Warp 直接引用部署级 `InferPlan`，需要证明信息时引用签名的证明附件。完整的引用格式、可空性和迁移规则见生态权威文档 [`CONTRACT_REFERENCE_AND_PLAN_BUNDLE_BRIDGE.md`](https://gitee.com/klcola/tachy-ecosystem/blob/main/docs/CONTRACT_REFERENCE_AND_PLAN_BUNDLE_BRIDGE.md)。
 
 推理框架是算子执行、批处理、KV 管理和模型服务实现。TachyInfer 是编译与验证层。Warp 是节点执行、安全隔离和资源生命周期层。Loom 是任务编排和资源租约权威。TachyConsole 是人机监督和模型控制面。
 

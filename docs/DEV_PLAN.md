@@ -1,6 +1,6 @@
 # TachyInfer 开发计划
 
-> 文内版本 **v0.2**（2026-12-19）。
+> 文内版本 **v0.4**（2026-12-19）。
 
 ## 核心原则
 
@@ -10,13 +10,13 @@
 
 | 阶段 | 工作 | 退出条件 |
 |---|---|---|
-| I0 | Rust 合同、JSON Schema、参考执行器、Replay 原因 | 往返、负向字段、确定性参考结果通过 |
+| I0 | Rust 契约、JSON Schema、参考执行器、Replay 原因 | 往返、负向字段、确定性参考结果通过 |
 | I1 | `InferPlan`、`StateContract`、`BackendVariant` 和 Planner | 同一输入得到同一摘要，租户、布局、纪元和策略漂移被拒绝 |
-| I2 | vLLM Provider | 已完成合同适配切片。真实进程、取消、KV 绑定、Completion 和基线性能证据仍待节点集成 |
-| I3 | SGLang Provider | 已完成合同适配切片。Radix 前缀、结构化输出、PD/HiCache 和状态回退仍待真实运行时证据 |
-| I4 | TensorRT-LLM Provider | 已完成合同适配切片。Spark CUDA/TensorRT、ABI、引擎摘要和性能证据仍待实机 |
-| I5 | TGI 兼容 Provider | 已完成兼容合同切片。旧服务迁移、接口兼容和版本差异仍待实机 |
-| I6 | DeepSpeed-FastGen Provider | 已完成特性合同切片。blocked KV、Dynamic SplitFuse 和架构矩阵仍待实机 |
+| I2 | vLLM Provider | 已完成契约适配切片。真实进程、取消、KV 绑定、Completion 和基线性能证据仍待节点集成 |
+| I3 | SGLang Provider | 已完成契约适配切片。Radix 前缀、结构化输出、PD/HiCache 和状态回退仍待真实运行时证据 |
+| I4 | TensorRT-LLM Provider | 已完成契约适配切片。Spark CUDA/TensorRT、ABI、引擎摘要和性能证据仍待实机 |
+| I5 | TGI 兼容 Provider | 已完成兼容契约切片。旧服务迁移、接口兼容和版本差异仍待实机 |
+| I6 | DeepSpeed-FastGen Provider | 已完成特性契约切片。blocked KV、Dynamic SplitFuse 和架构矩阵仍待实机 |
 | I7 | Loom/Warp/Console 联合 | 文档生成计划、Console 审阅、Loom 租约、Warp Activation、测试和回滚闭环 |
 | I8 | M6 与 Spark 双节点案例 | M6 脱敏、Spark 分析、M6 校验和人工批准的安全证据 |
 
@@ -33,9 +33,9 @@ RPC 热路径同步查询数据层。
 
 ## 接入顺序
 
-1. 先用参考执行器固定合同和 Replay 语义。
+1. 先用参考执行器固定契约和 Replay 语义。
 2. 以 vLLM 作为通用 NVIDIA 基线，建立 Provider Adapter 的最小闭环。
-3. 接入 SGLang，重点验证结构化生成、共享前缀、PD 解耦和 HiCache 状态合同。
+3. 接入 SGLang，重点验证结构化生成、共享前缀、PD 解耦和 HiCache 状态契约。
 4. 接入 TensorRT-LLM，重点验证 Spark 上 CUDA、驱动、运行时 ABI、引擎和精度事实。
 5. 保留 TGI 兼容路径，用于迁移和正确性对照，不把维护模式组件作为新内核方向。
 6. 接入 DeepSpeed-FastGen，用于 Dynamic SplitFuse 和 blocked KV 的特定组合对照。
@@ -66,10 +66,17 @@ RPC 热路径同步查询数据层。
 
 ## 当前状态
 
-I0 已完成 Rust 合同参考切片。I1 已完成 `InferPlan` 硬约束选择和跨层引用。I2 至 I6 已完成框架无关的 Provider Adapter Registry 合同切片，未宣称真实框架进程已接入。I7 至 I8 需要 Loom、Warp、Console 和 M6/Spark 实机集成。
+I0 已完成 Rust 契约参考切片。I1 已完成 `InferPlan` 硬约束选择和跨层引用。I2 至 I6 已完成框架无关的 Provider Adapter Registry 契约切片，未宣称真实框架进程已接入。I7 至 I8 需要 Loom、Warp、Console 和 M6/Spark 实机集成。
+
+
+## I9 TachyAware 计划绑定
+
+为 `InferPlan` 和 `BackendVariant` 生成 namespace digest、模型/布局/环境纪元摘要和 RouteScope 输入。验证不完整计划、版本漂移、跨租户复用和旧 RouteDecision 失效。
+
+- v0.4（2026-12-19）：增加 TachyAware 路由输入绑定、namespace digest 和旧决定失效门。
 
 ## 更改记录
 
-- v0.1（2026-12-18）：建立 Provider 适配顺序、合同门、性能对照和 Loom/Warp/Console 联合路线。
-- v0.2（2026-12-18）：完成 I1 计划选择和 I2-I6 五类框架 Adapter Registry 合同切片，明确真实运行时证据仍是后续退出条件。
+- v0.1（2026-12-18）：建立 Provider 适配顺序、契约门、性能对照和 Loom/Warp/Console 联合路线。
+- v0.2（2026-12-18）：完成 I1 计划选择和 I2-I6 五类框架 Adapter Registry 契约切片，明确真实运行时证据仍是后续退出条件。
 - v0.3（2026-12-19）：补充 Data Layer `DataPerformanceCommitment` 的不透明引用、Estimate/Reservation 语义、Provider 热路径边界和承诺违约回退门。

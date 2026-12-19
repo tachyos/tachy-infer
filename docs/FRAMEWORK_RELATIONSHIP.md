@@ -39,7 +39,7 @@ Tachy Data Layer
 | 组件 | 它擅长什么 | Tachy 采用方式 | Tachy 不委托给它的权威 |
 |---|---|---|---|
 | vLLM | 通用 LLM 服务、PagedAttention、连续批处理、OpenAI 兼容服务、分布式执行 | 主流通用基线和首个兼容 Provider | Loom 的全局公平、Tachy 数据身份、Warp fencing、跨租户审计 |
-| SGLang | 结构化生成、RadixAttention、前缀复用、运行时程序和 PD 解耦 | Agent/结构化生成优先适配，验证前缀和分阶段状态合同 | 业务 Agent 图、跨节点状态权威、Tachy KV 身份 |
+| SGLang | 结构化生成、RadixAttention、前缀复用、运行时程序和 PD 解耦 | Agent/结构化生成优先适配，验证前缀和分阶段状态契约 | 业务 Agent 图、跨节点状态权威、Tachy KV 身份 |
 | TensorRT-LLM | NVIDIA 平台优化、PyExecutor、KVCacheManager、调度和采样 | Spark 首选性能候选和硬件对照路径 | Engine 签名之外的安全授权、模型正确性证明、Loom 运行权威 |
 | TGI | 模型服务、分片、流式 API、连续批处理和多硬件变体 | 兼容和迁移 Provider。官方文档当前说明项目进入维护模式 | 新架构主路径、持续性能优化和长期核心依赖 |
 | DeepSpeed-FastGen | DeepSpeed-MII 与 DeepSpeed-Inference、blocked KV cache、Dynamic SplitFuse | NVIDIA 性能对照和特定模型 Provider | alpha 或特定硬件结果的普遍性、跨后端状态权威 |
@@ -50,7 +50,7 @@ vLLM 的 PagedAttention 和连续批处理适合作为通用基线。TachyInfer 
 
 ### SGLang
 
-SGLang 将结构化生成语言前端与运行时结合，RadixAttention 适合共享前缀和 Agent 多轮调用。TachyInfer 必须把程序图、前缀摘要、结构化输出约束、状态合同和 Replay 路径一起编译。启用 PD 解耦或 HiCache 时，Prefill 和 Decode Provider 必须使用兼容 revision、peer layout 和同一策略，不能根据缓存命中猜测结果。SGLang 文档明确要求 PD worker 的 revision 和 policy 一致，这类检查应上收为 TachyInfer 合同并在 Warp 启动时再次验证。
+SGLang 将结构化生成语言前端与运行时结合，RadixAttention 适合共享前缀和 Agent 多轮调用。TachyInfer 必须把程序图、前缀摘要、结构化输出约束、状态契约和 Replay 路径一起编译。启用 PD 解耦或 HiCache 时，Prefill 和 Decode Provider 必须使用兼容 revision、peer layout 和同一策略，不能根据缓存命中猜测结果。SGLang 文档明确要求 PD worker 的 revision 和 policy 一致，这类检查应上收为 TachyInfer 契约并在 Warp 启动时再次验证。
 
 ### TensorRT-LLM
 
@@ -102,4 +102,4 @@ Adapter 不得取得 Loom 的全局写权威，不得修改 Tachy DataObjectRef�
 
 ## 更改记录
 
-- v0.2（2026-12-19）：补入 `LogicalPlan → PlanBundle` 数据执行链，明确 `IncrementalPlan` 仅为证明切片，并链接跨仓合同桥接权威文本。
+- v0.2（2026-12-19）：补入 `LogicalPlan → PlanBundle` 数据执行链，明确 `IncrementalPlan` 仅为证明切片，并链接跨仓契约桥接权威文本。

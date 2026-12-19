@@ -11,6 +11,23 @@ use std::fmt;
 
 pub mod adapter;
 
+pub fn validate_inference_contract_refs(
+    plan: &str,
+    backend: &str,
+) -> Result<(), ContractError> {
+    if tachy_contract_ref::ContractRef::parse_typed(plan, "tachy-infer", "infer-plan").is_err()
+        || tachy_contract_ref::ContractRef::parse_typed(
+            backend,
+            "tachy-infer",
+            "backend-variant",
+        )
+        .is_err()
+    {
+        return Err(ContractError::MissingBackendEvidence("canonical contract references"));
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModelGraphArtifact {
     pub artifact_id: String,

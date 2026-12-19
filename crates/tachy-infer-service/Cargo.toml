@@ -1,0 +1,14 @@
+[package]
+name = "tachy-infer-service"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[[bin]]
+name = "tachy-infer-service"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1.0"
+tachy-infer-contracts = { path = "../tachy-infer-contracts" }
+tachy-contract-ref = { path = "../../../tachy-common/rs/contract-ref" }

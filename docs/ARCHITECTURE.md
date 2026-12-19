@@ -1,12 +1,18 @@
 # TachyInfer 架构设计
 
-> 文内版本 **v0.6**（2026-12-19）。
+## Console CLI 与联合预检
+
+TachyInfer 向 Console 输出推理契约能力事实。能力摘要必须区分 `InferPlan`、`BackendVariant`、契约引用检查与 Replay 参考切片，以及真实框架进程、Provider RPC、GPU 内核、编译缓存和生产 KV 绑定仍未完成的边界。Console 和 `tachyctl` 只能观察这些事实，不能因为 UI 或模型选择了框架就绕过 Loom 和 Warp 的准入。
+
+推理能力事实必须绑定版本、环境纪元、Provider revision、模型制品摘要和证据引用。任何事实不完整、签名缺失或版本漂移都应阻止部署和性能比较。
+
+> 文内版本 **v0.8**（2026-12-19）。
 
 ## 0. 核心原则
 
 **数据安全和性能两手都要抓，两手都要硬，数据安全和性能在我们的生态系统中永远都是第一位重要的。**
 
-TachyInfer 的每个优化必须能够同时回答四个问题。它处理的模型和状态是谁的，它如何保持计算正确，它如何避免进入热路径的安全旁路，它如何用可重放证据证明收益。没有完整合同的增量执行只允许作为 Replay 候选，不得伪装为已证明优化。
+TachyInfer 的每个优化必须能够同时回答四个问题。它处理的模型和状态是谁的，它如何保持计算正确，它如何避免进入热路径的安全旁路，它如何用可重放证据证明收益。没有完整契约的增量执行只允许作为 Replay 候选，不得伪装为已证明优化。
 
 ## 1. 组件边界
 
@@ -34,7 +40,7 @@ TachyConsole
 | Provider Adapter | 将 InferPlan 映射到具体推理框架 | 不创建全局 Run 权威 |
 | Evidence Compiler | 编译启动、正确性、性能、回退和版本证据 | 不把未测结果标记为 proven |
 
-## 2. 核心合同
+## 2. 核心契约
 
 ### 2.1 ModelGraphArtifact
 
@@ -42,7 +48,7 @@ TachyConsole
 
 ### 2.2 InferPlan
 
-`InferPlan` 是从图和状态合同生成的可验证执行计划。它包含计划摘要、输入输出布局、状态读取、更新律、guards、数值容差、资源需求、Provider 候选、Replay 条件和策略版本。
+`InferPlan` 是从图和状态契约生成的可验证执行计划。它包含计划摘要、输入输出布局、状态读取、更新律、guards、数值容差、资源需求、Provider 候选、Replay 条件和策略版本。
 
 ```text
 InferPlan {
@@ -100,7 +106,7 @@ BackendVariant {
 
 ### 2.4 Provider Adapter Registry
 
-`adapter.rs` 提供框架无关的 Provider Adapter Registry 参考切片。它把五类框架的能力声明、必需特性、取消能力和性能证据状态固定成可测试合同。Registry 只验证启动前事实并生成 `AdapterReceipt`，不复制框架 scheduler、KV manager 或批处理器。
+`adapter.rs` 提供框架无关的 Provider Adapter Registry 参考切片。它把五类框架的能力声明、必需特性、取消能力和性能证据状态固定成可测试契约。Registry 只验证启动前事实并生成 `AdapterReceipt`，不复制框架 scheduler、KV manager 或批处理器。
 
 每个适配器必须提交运行时 ABI、Provider 修订、引擎摘要、设备架构、环境纪元、来源和签名，再通过 `InferPlan::select_backend` 的租户、策略、布局、设备和纪元硬约束。缺少特性或证据时，适配器在计划选择前失败。TGI 适配器的性能状态固定为兼容性用途，不能被误标为生产性能证明。
 
@@ -135,7 +141,7 @@ BackendVariant {
 - 环境纪元或策略修订漂移
 - 旧 RunEpoch 或 fencing 不匹配
 
-Replay 只能使用完整前缀或合同规定的安全重算路径。计划不能根据缺失状态猜测 Token、KV 或结构化输出。
+Replay 只能使用完整前缀或契约规定的安全重算路径。计划不能根据缺失状态猜测 Token、KV 或结构化输出。
 
 ## 5. 框架适配层
 
@@ -163,7 +169,7 @@ TachyInfer 通过 Provider Adapter 接入主流推理框架。
 ## 7. 性能设计
 
 - 编译、校验、模型加载和预热在控制面或部署阶段完成。
-- 热路径只消费不可变计划和预分配的资源合同。
+- 热路径只消费不可变计划和预分配的资源契约。
 - KV 复用、Prefix Cache、Radix Cache、PagedAttention、blocked KV 和 SplitFuse 都通过 StateContract 观察，不复制第二套缓存权威。
 - 计划选择使用基线、环境纪元、质量和 SLO 约束，不用未经校准的 Warp Factor 放宽正确性。
 - 指标至少包含 TTFT、TPOT、E2E、吞吐、KV 命中分类、复制字节、GPU/ANE/CPU 利用率、内存压力、恢复流量和失败总体。
@@ -173,11 +179,13 @@ TachyInfer 通过 Provider Adapter 接入主流推理框架。
 
 ## 8. 当前实现边界
 
-当前实现包括框架无关的 Rust 合同、参考增量执行器和五类框架的能力与证据验证切片。尚未实现真实框架进程适配、Provider RPC、torch.export 前端、GPU kernel、模型下载服务或分布式编译缓存。适配器测试证明合同拒绝和证据传播，不宣称已经运行真实推理框架。
+当前实现包括框架无关的 Rust 契约、参考增量执行器和五类框架的能力与证据验证切片。尚未实现真实框架进程适配、Provider RPC、torch.export 前端、GPU kernel、模型下载服务或分布式编译缓存。适配器测试证明契约拒绝和证据传播，不宣称已经运行真实推理框架。
 
 ## 9. Provider RPC 服务化
 
-TachyInfer 当前是合同和规划库。真实 Provider RPC 需要把 Adapter Registry 暴露为受控服务，负责探测、计划编译、Profile 生成、正确性测试和 Provider 证据导出。它不能拥有 Loom 的 Run 写权威，也不能直接创建 Warp Activation。
+Provider RPC 默认使用 `7315`，端口和健康检查遵循生态 `SERVICE_PORTS.md`。
+
+TachyInfer 当前是契约和规划库。真实 Provider RPC 需要把 Adapter Registry 暴露为受控服务，负责探测、计划编译、Profile 生成、正确性测试和 Provider 证据导出。它不能拥有 Loom 的 Run 写权威，也不能直接创建 Warp Activation。
 
 最小接口如下：
 
@@ -193,7 +201,18 @@ POST /v1/evidence-bundles
 
 每个请求必须携带模型 Artifact manifest、StateContract、租户、策略版本、环境纪元和幂等键。真实框架 Worker 由 Warp 启动，TachyInfer 不在 HTTP handler 中加载模型或执行逐 Token 计算。M6 Provider 可以先实现 Ollama/MLX/Metal sidecar，再逐步替换为原生 MLX/Metal 执行路径。Spark Provider 需要在 NodeAgent 重新探测 CUDA、驱动、架构和 TensorRT/vLLM/SGLang 版本后生成 BackendVariant。
 
+
+## TachyAware 计划绑定
+
+TachyInfer 可以为 `InferPlan`、`BackendVariant` 和 `StateContract` 生成路由输入摘要，包括模型修订、Tokenizer、模板、适配器、量化、布局、并行方式、Provider 能力和环境纪元。它可以引用 TachyAware 的 `RouteScope` 输入，但不签发租约，不选择业务端点，也不发布 Completion。
+
+Provider 适配器必须把影响计算结果和数据可见性的字段纳入 namespace digest。缓存命中、框架队列和 Provider 局部观测只能作为 Loom/TachyAware 的软评分输入，不能绕过模型、布局、租户、权限和数据层完成硬门。InferPlan 版本或 BackendVariant 发生变化时，旧 RouteDecision 必须失效并在阶段边界重新编译。
+
+- v0.8（2026-12-19）：增加 TachyAware 路由输入摘要、namespace digest、计划失效和 Provider 软评分边界。
+
 ## 更改记录
+
+- v0.7（2026-12-19）：新增 `/v1/capabilities` 只读推理能力事实，明确框架进程、Provider RPC、GPU kernel 和 KV 绑定仍未接入。
 
 - v0.3（2026-12-18）：增加五类框架 Provider Adapter Registry 参考切片、能力特性门、AdapterReceipt 和启动前证据验证。
 - v0.4（2026-12-19）：增加 TachyInfer Provider RPC 服务化、M6 sidecar/Metal 路径和 Spark BackendVariant 重新探测边界。

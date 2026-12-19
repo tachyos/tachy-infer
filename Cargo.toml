@@ -1,3 +1,4 @@
 [workspace]
 resolver = "2"
-members = ["crates/tachy-infer-contracts"]
+members = ["crates/tachy-infer-contracts", "crates/tachy-infer-service"]
+

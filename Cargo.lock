@@ -87,11 +87,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "tachy-contract-ref"
+version = "0.1.0"
+
+[[package]]
 name = "tachy-infer-contracts"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tachy-contract-ref",
+]
+
+[[package]]
+name = "tachy-infer-service"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tachy-contract-ref",
+ "tachy-infer-contracts",
 ]
 
 [[package]]

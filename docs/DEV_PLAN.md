@@ -1,6 +1,6 @@
 # TachyInfer 开发计划
 
-> 文内版本 **v0.4**（2026-12-19）。
+> 文内版本 **v0.5**（2026-12-20）。
 
 ## 核心原则
 
@@ -68,14 +68,29 @@ RPC 热路径同步查询数据层。
 
 I0 已完成 Rust 契约参考切片。I1 已完成 `InferPlan` 硬约束选择和跨层引用。I2 至 I6 已完成框架无关的 Provider Adapter Registry 契约切片，未宣称真实框架进程已接入。I7 至 I8 需要 Loom、Warp、Console 和 M6/Spark 实机集成。
 
-
 ## I9 TachyAware 计划绑定
 
 为 `InferPlan` 和 `BackendVariant` 生成 namespace digest、模型/布局/环境纪元摘要和 RouteScope 输入。验证不完整计划、版本漂移、跨租户复用和旧 RouteDecision 失效。
 
-- v0.4（2026-12-19）：增加 TachyAware 路由输入绑定、namespace digest 和旧决定失效门。
+## I10–I14 正确性契约与分域执行
+
+承接 [生态备忘录](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/memo/INFERENCE_CORRECTNESS_AND_TENANCY/INFERENCE_CORRECTNESS_AND_TENANCY_MEMO.md)和[联合计划](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/memo/AI_FACTORY_RUNTIME_ORCHESTRATION/JOINT_DEVELOPMENT_PLAN.md)。I9 继续负责路由输入。以下工作均未验收。
+
+| 阶段 | 交付 | 验收或回退 |
+|---|---|---|
+| I10 · CT0 | 与 Common、Loom 和 Warp 固定 `CorrectnessContract` 规范化内容、解析、签名闭包和版本矩阵，保留原两条推理引用 | 单字段变更使签名或计划匹配失败。旧格式不能静默获得新模式。工具计划不引入推理依赖 |
+| I11 · CT1/2 | `tachy-infer-contracts` 增加参考计算与变换证明边界。Connector 提供真实输入与区间 | CT-T01–03。复算余弦反例、上下文错位、不同适配器、掩码、模态、非有限值、零附近、分差等于 2ε 及分片缺失。精确模式不调用向量服务也能执行 |
+| I12 · CT2 | Registry 按变体验证支持范围、采样约束与目标验证。Warp 联测 Prefill 交接、发布、取消与撤权 | CT-T04–07、12。混域、错代、受拒、设备漂移不放行。贪心逐步核对，采样在小词表核验概率和残差，再做分布检验。不同步引擎禁用对应优化 |
+| I13 · CT4/5 | 落地 `QualityResult` 与独立评价样例。联动 Loom、Console 区分未评估、估计、合格与失败 | CT-T09–11。迟到与冲突评价不重发业务结果，按租户回放。十一项通过后测 A–F，分设备报告目标验证成本与有效产出 |
+| I14 · CT6 | 近似 KV、非前缀和语义答案缓存逐项独立注册，仅使用许可数据和独立缓存 | 标明误差或质量承诺、适用域、样本与停用判据。越界或证据失效停用并隔离产物，禁止写回精确状态 |
+
+按模型、变体、精度、推理模式和设备保存摘要、拒绝原因、对照结果、未测范围和回滚记录。真实模型尚未联调的路径不能用整数参考执行器的结果代验。
 
 ## 更改记录
+
+- v0.5（2026-12-20）：追加 I10–I14 的契约、参考计算、目标验证、质量结算与独立实验计划。
+
+- v0.4（2026-12-19）：增加 TachyAware 路由输入绑定、namespace digest 和旧决定失效门。
 
 - v0.1（2026-12-18）：建立 Provider 适配顺序、契约门、性能对照和 Loom/Warp/Console 联合路线。
 - v0.2（2026-12-18）：完成 I1 计划选择和 I2-I6 五类框架 Adapter Registry 契约切片，明确真实运行时证据仍是后续退出条件。

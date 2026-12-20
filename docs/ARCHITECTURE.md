@@ -1,12 +1,12 @@
 # TachyInfer 架构设计
 
+> 文内版本 **v0.9**（2026-12-20）。
+
 ## Console CLI 与联合预检
 
 TachyInfer 向 Console 输出推理契约能力事实。能力摘要必须区分 `InferPlan`、`BackendVariant`、契约引用检查与 Replay 参考切片，以及真实框架进程、Provider RPC、GPU 内核、编译缓存和生产 KV 绑定仍未完成的边界。Console 和 `tachyctl` 只能观察这些事实，不能因为 UI 或模型选择了框架就绕过 Loom 和 Warp 的准入。
 
 推理能力事实必须绑定版本、环境纪元、Provider revision、模型制品摘要和证据引用。任何事实不完整、签名缺失或版本漂移都应阻止部署和性能比较。
-
-> 文内版本 **v0.8**（2026-12-19）。
 
 ## 0. 核心原则
 
@@ -104,11 +104,21 @@ BackendVariant {
 
 缺少 `engine_digest`、`environment_epoch`、`provenance_ref` 或签名的 NVIDIA 后端只能作为实验候选，不能进入生产激活。
 
-### 2.4 Provider Adapter Registry
+### 2.5 Provider Adapter Registry
 
 `adapter.rs` 提供框架无关的 Provider Adapter Registry 参考切片。它把五类框架的能力声明、必需特性、取消能力和性能证据状态固定成可测试契约。Registry 只验证启动前事实并生成 `AdapterReceipt`，不复制框架 scheduler、KV manager 或批处理器。
 
 每个适配器必须提交运行时 ABI、Provider 修订、引擎摘要、设备架构、环境纪元、来源和签名，再通过 `InferPlan::select_backend` 的租户、策略、布局、设备和纪元硬约束。缺少特性或证据时，适配器在计划选择前失败。TGI 适配器的性能状态固定为兼容性用途，不能被误标为生产性能证明。
+
+### 2.6 CorrectnessContract 设计
+
+TachyInfer 生成不可变正确性契约，拟以 `correctness_contract_ref` 纳入部署计划摘要与签名。上文是原计划示意。CT0 完成注册和双端适配前不得写入旧格式。Loom 和 Warp 仍只交换 `InferPlan` 与 `BackendVariant` 两个推理引用。详见[契约说明](CONTRACTS_REFERENCE.md)。
+
+- `Exact` 为默认，固定模型、输入处理、状态语义、精度、量化与采样。保留基线计算语义，不能据此承诺不同设备逐字节复现。
+- `Reproducible` 另约定可观察量与执行包络，包含设备、算子、批次、随机状态及消耗顺序。无法满足则拒绝。
+- `Bounded` 和 `QualityGoverned` 要求明确同意并单独验收。前者声明适用域和误差边界，后者声明任务判据与漂移处置。二者默认关闭，产物与精确缓存分区，均不能弱化权限、字节完整性、版本或副作用语义。
+
+Provider 必须同时满足所有适用条件。计算认证按变体与环境给出。每次执行按当次主体、租户、项目与数据域授权，不能把编译时的 `tenant_scope` 当作永久能力。
 
 ## 3. 编译和执行流程
 
@@ -131,17 +141,11 @@ BackendVariant {
 
 ## 4. 正确性和回退
 
-增量计划必须同时拥有 guards、状态可用性、布局匹配、数值容差和完整 Replay 路径。以下任一条件失败，必须返回明确的 Replay 原因。
+先核验当次授权、运行和环境纪元、fencing、策略与预算。越权、过期或篡改须拒绝并上报，禁止把这类失败自动转换为 Replay。仍在授权内时，保护条件失败、缺状态、布局不符、算子不支持或误差超界才可按批准计划退回完整参考计算，缺获准路径就停止。记录原失败与新尝试，不能覆盖失败证据。
 
-- Guard 失败
-- 状态不可用
-- 布局指纹不匹配
-- Provider 不支持算子
-- 数值容差超限
-- 环境纪元或策略修订漂移
-- 旧 RunEpoch 或 fencing 不匹配
+精确状态按实际 Token、前缀链、位置和掩码、模型与适配器、模态输入、并行和布局等核验。相似问法可以提示受限召回，不能复用不同上下文的 KV。计算比较与对象传输分开，合法重算生成新对象版本和绑定。
 
-Replay 只能使用完整前缀或契约规定的安全重算路径。计划不能根据缺失状态猜测 Token、KV 或结构化输出。
+检索草稿在私有缓冲产生。贪心只发布逐步等于目标选择的部分。采样还须验证完整接受、拒绝、残差分布、随机状态和约束处理。未经验证的结果不得进入流、工具或权威状态。对要求整段审查的任务，完成评价后再发布。允许事后评价的任务将待评、抽样估计与逐项确认分列，独立 `QualityResult` 不改写数据层 Completion。
 
 ## 5. 框架适配层
 
@@ -201,16 +205,17 @@ POST /v1/evidence-bundles
 
 每个请求必须携带模型 Artifact manifest、StateContract、租户、策略版本、环境纪元和幂等键。真实框架 Worker 由 Warp 启动，TachyInfer 不在 HTTP handler 中加载模型或执行逐 Token 计算。M6 Provider 可以先实现 Ollama/MLX/Metal sidecar，再逐步替换为原生 MLX/Metal 执行路径。Spark Provider 需要在 NodeAgent 重新探测 CUDA、驱动、架构和 TensorRT/vLLM/SGLang 版本后生成 BackendVariant。
 
-
 ## TachyAware 计划绑定
 
 TachyInfer 可以为 `InferPlan`、`BackendVariant` 和 `StateContract` 生成路由输入摘要，包括模型修订、Tokenizer、模板、适配器、量化、布局、并行方式、Provider 能力和环境纪元。它可以引用 TachyAware 的 `RouteScope` 输入，但不签发租约，不选择业务端点，也不发布 Completion。
 
 Provider 适配器必须把影响计算结果和数据可见性的字段纳入 namespace digest。缓存命中、框架队列和 Provider 局部观测只能作为 Loom/TachyAware 的软评分输入，不能绕过模型、布局、租户、权限和数据层完成硬门。InferPlan 版本或 BackendVariant 发生变化时，旧 RouteDecision 必须失效并在阶段边界重新编译。
 
-- v0.8（2026-12-19）：增加 TachyAware 路由输入摘要、namespace digest、计划失效和 Provider 软评分边界。
-
 ## 更改记录
+
+- v0.9（2026-12-20）：补入部署计划的正确性契约，区分计算验证、授权失败、Replay 和输出策略。
+
+- v0.8（2026-12-19）：增加 TachyAware 路由输入摘要、namespace digest、计划失效和 Provider 软评分边界。
 
 - v0.7（2026-12-19）：新增 `/v1/capabilities` 只读推理能力事实，明确框架进程、Provider RPC、GPU kernel 和 KV 绑定仍未接入。
 

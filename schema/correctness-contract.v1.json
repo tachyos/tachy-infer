@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/tachyos/tachy-infer/main/schema/correctness-contract.v1.json",
+  "title": "correctness-contract.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "contract_id",
+    "mode",
+    "model_revision",
+    "adapter_revision",
+    "input_encoding_revision",
+    "template_revision",
+    "state_semantics_revision",
+    "update_law_digest",
+    "precision",
+    "quantization",
+    "decoding_policy",
+    "constraint_revision",
+    "layout_fingerprint",
+    "device_arch",
+    "transform",
+    "observable",
+    "verifier_revision",
+    "publish_after",
+    "fallback"
+  ],
+  "properties": {
+    "contract_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "contract_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "mode": {
+      "const": "Exact"
+    },
+    "model_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "adapter_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "input_encoding_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "template_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "state_semantics_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "update_law_digest": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "precision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "quantization": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "decoding_policy": {
+      "const": "constrained-greedy-r1"
+    },
+    "constraint_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "layout_fingerprint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "device_arch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "transform": {
+      "const": "verified_prefix"
+    },
+    "observable": {
+      "const": "target_next_token"
+    },
+    "verifier_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9._/-]+$",
+      "not": {
+        "pattern": "[^a-zA-Z0-9._/-]"
+      }
+    },
+    "publish_after": {
+      "const": "verification"
+    },
+    "fallback": {
+      "enum": [
+        "reject",
+        "replay_reference"
+      ]
+    }
+  }
+}

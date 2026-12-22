@@ -1,0 +1,38 @@
+{
+  "plan": {
+    "plan_id": "demo-plan",
+    "graph_artifact_id": "catalog:model-small:v3",
+    "state_contract_refs": [
+      "tachy-infer:state-contract:causal@v1#sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ],
+    "data_demand_refs": [
+      "tachy-data:data-demand:demo@v1#sha256=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ],
+    "data_performance_commitment_refs": [],
+    "required_layout": "paged-kv-v1",
+    "numerical_tolerance_ppm": 0,
+    "tenant_scope": "tenant-a",
+    "environment_epoch": "env-1",
+    "policy_revision": "policy-17",
+    "guard_set_digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "update_law_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "backend_candidates": [
+      {
+        "backend": "reference",
+        "runtime_abi": "warp-abi-v0",
+        "provider_revision": "mock-v1",
+        "precision": "bf16",
+        "kernel_mapping_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "reference_decomposition": "reference:full-prefix",
+        "engine_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "device_arch": "reference-cpu",
+        "environment_epoch": "env-1",
+        "provenance_ref": "provenance:reference",
+        "signature_ref": "signature:provider-1"
+      }
+    ],
+    "signature_ref": "signature:plan-1"
+  },
+  "correctness_contract_ref": "tachy-infer:correctness-contract:exact-demo@v1#sha256=082bc7d70e8ade98fa05428aa56efc4895ea5055bf53bdd8843cd4180f427c46",
+  "scope_digest": "86cfca4177a5b1b88321329da862d377840f1f74fe2d53c267cf5ed7bcb15563"
+}

@@ -1,0 +1,22 @@
+{
+  "contract_version": 1,
+  "contract_id": "exact-demo",
+  "mode": "Exact",
+  "model_revision": "weights-r7",
+  "adapter_revision": "none",
+  "input_encoding_revision": "input-r2",
+  "template_revision": "chat-r3",
+  "state_semantics_revision": "causal-r3",
+  "update_law_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "precision": "bf16",
+  "quantization": "none",
+  "decoding_policy": "constrained-greedy-r1",
+  "constraint_revision": "vocab-r1",
+  "layout_fingerprint": "paged-kv-v1",
+  "device_arch": "reference-cpu",
+  "transform": "verified_prefix",
+  "observable": "target_next_token",
+  "verifier_revision": "target-r7",
+  "publish_after": "verification",
+  "fallback": "replay_reference"
+}

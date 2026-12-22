@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/tachyos/tachy-infer/main/schema/bound-infer-plan.v1.json",
+  "title": "bound-infer-plan.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "plan",
+    "correctness_contract_ref",
+    "scope_digest"
+  ],
+  "properties": {
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan_id",
+        "graph_artifact_id",
+        "state_contract_refs",
+        "data_demand_refs",
+        "data_performance_commitment_refs",
+        "required_layout",
+        "numerical_tolerance_ppm",
+        "tenant_scope",
+        "environment_epoch",
+        "policy_revision",
+        "guard_set_digest",
+        "update_law_digest",
+        "backend_candidates",
+        "signature_ref"
+      ],
+      "properties": {
+        "plan_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[a-zA-Z0-9._/-]+$",
+          "not": {
+            "pattern": "[^a-zA-Z0-9._/-]"
+          }
+        },
+        "graph_artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+          }
+        },
+        "state_contract_refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^tachy-infer:state-contract:[^\\s:#@\\x00-\\x1f\\x7f-\\x9f]+@v1#sha256=[a-f0-9]{64}$",
+            "not": {
+              "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+            }
+          }
+        },
+        "data_demand_refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^tachy-data:data-demand:[^\\s:#@\\x00-\\x1f\\x7f-\\x9f]+@v1#sha256=[a-f0-9]{64}$",
+            "not": {
+              "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+            }
+          }
+        },
+        "data_performance_commitment_refs": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^tachy-data:data-performance-commitment:[^\\s:#@\\x00-\\x1f\\x7f-\\x9f]+@v1#sha256=[a-f0-9]{64}$",
+            "not": {
+              "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+            }
+          }
+        },
+        "required_layout": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[a-zA-Z0-9._/-]+$",
+          "not": {
+            "pattern": "[^a-zA-Z0-9._/-]"
+          }
+        },
+        "numerical_tolerance_ppm": {
+          "type": "integer",
+          "const": 0
+        },
+        "tenant_scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+          }
+        },
+        "environment_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+          }
+        },
+        "policy_revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+          }
+        },
+        "guard_set_digest": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "update_law_digest": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "backend_candidates": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "backend",
+              "runtime_abi",
+              "provider_revision",
+              "precision",
+              "kernel_mapping_digest",
+              "reference_decomposition",
+              "engine_digest",
+              "device_arch",
+              "environment_epoch",
+              "provenance_ref",
+              "signature_ref"
+            ],
+            "properties": {
+              "backend": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^[a-zA-Z0-9._/-]+$",
+                "not": {
+                  "pattern": "[^a-zA-Z0-9._/-]"
+                }
+              },
+              "runtime_abi": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              },
+              "provider_revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              },
+              "precision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              },
+              "kernel_mapping_digest": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "reference_decomposition": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              },
+              "engine_digest": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "device_arch": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              },
+              "environment_epoch": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              },
+              "provenance_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              },
+              "signature_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "not": {
+                  "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+                }
+              }
+            }
+          }
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+          }
+        }
+      }
+    },
+    "correctness_contract_ref": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^tachy-infer:correctness-contract:[^\\s:#@\\x00-\\x1f\\x7f-\\x9f]+@v1#sha256=[a-f0-9]{64}$",
+      "not": {
+        "pattern": "[\\s\\x00-\\x1f\\x7f-\\x9f]"
+      }
+    },
+    "scope_digest": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

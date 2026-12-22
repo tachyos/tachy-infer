@@ -11,4 +11,5 @@ path = "src/main.rs"
 [dependencies]
 serde_json = "1.0"
 tachy-infer-contracts = { path = "../tachy-infer-contracts" }
-tachy-contract-ref = { path = "../../../tachy-common/rs/contract-ref" }
+serde = { version = "1.0", features = ["derive"] }
+tachy-control-http = { path = "../../../tachy-common/rs/control-http" }

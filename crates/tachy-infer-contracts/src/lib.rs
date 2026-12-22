@@ -10,20 +10,22 @@ use std::collections::VecDeque;
 use std::fmt;
 
 pub mod adapter;
+pub mod correctness;
 
-pub fn validate_inference_contract_refs(
-    plan: &str,
-    backend: &str,
-) -> Result<(), ContractError> {
-    if tachy_contract_ref::ContractRef::parse_typed(plan, "tachy-infer", "infer-plan").is_err()
-        || tachy_contract_ref::ContractRef::parse_typed(
+pub fn validate_inference_contract_refs(plan: &str, backend: &str) -> Result<(), ContractError> {
+    if tachy_contract_ref::ContractRef::parse_versioned(plan, "tachy-infer", "infer-plan", "v1")
+        .is_err()
+        || tachy_contract_ref::ContractRef::parse_versioned(
             backend,
             "tachy-infer",
             "backend-variant",
+            "v1",
         )
         .is_err()
     {
-        return Err(ContractError::MissingBackendEvidence("canonical contract references"));
+        return Err(ContractError::MissingBackendEvidence(
+            "canonical contract references",
+        ));
     }
     Ok(())
 }
@@ -192,6 +194,7 @@ impl StateContract {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BackendVariant {
     pub backend: String,
     pub runtime_abi: String,
@@ -230,6 +233,7 @@ impl BackendVariant {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct InferPlan {
     pub plan_id: String,
     pub graph_artifact_id: String,
@@ -281,6 +285,14 @@ impl InferPlan {
         &'a self,
         context: &ExecutionContext,
     ) -> Result<&'a BackendVariant, ContractError> {
+        self.select_matching(context, |_| true)
+    }
+
+    fn select_matching<'a>(
+        &'a self,
+        context: &ExecutionContext,
+        admissible: impl Fn(&BackendVariant) -> bool,
+    ) -> Result<&'a BackendVariant, ContractError> {
         self.validate()?;
         if self.tenant_scope != context.tenant_scope {
             return Err(ContractError::TenantMismatch);
@@ -303,6 +315,7 @@ impl InferPlan {
                     .any(|backend| backend == &candidate.backend)
                     && context.device_arch == candidate.device_arch
                     && candidate.environment_epoch == context.environment_epoch
+                    && admissible(candidate)
             })
             .ok_or(ContractError::NoBackendCandidate)
     }

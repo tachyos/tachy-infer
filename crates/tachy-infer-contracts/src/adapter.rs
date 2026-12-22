@@ -33,6 +33,31 @@ pub struct BackendFacts {
 }
 
 impl BackendFacts {
+    fn validate_evidence(&self) -> Result<(), AdapterError> {
+        for (field, value) in [
+            ("runtime_abi", &self.runtime_abi),
+            ("provider_revision", &self.provider_revision),
+            ("precision", &self.precision),
+            ("engine_digest", &self.engine_digest),
+            ("device_arch", &self.device_arch),
+            ("environment_epoch", &self.environment_epoch),
+            ("provenance_ref", &self.provenance_ref),
+            ("signature_ref", &self.signature_ref),
+        ] {
+            if value.is_empty() {
+                return Err(AdapterError::InvalidEvidence(ContractError::EmptyField(
+                    field,
+                )));
+            }
+            if !tachy_contract_ref::valid_identifier(value) {
+                return Err(AdapterError::InvalidEvidence(
+                    ContractError::MissingBackendEvidence(field),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub fn to_variant(
         &self,
         kernel_mapping_digest: &str,
@@ -83,6 +108,8 @@ pub struct AdapterReceipt {
     pub engine_digest: String,
     pub device_arch: String,
     pub environment_epoch: String,
+    /// Registry requirements checked at preflight, in registry order.
+    /// Extra claims stay on BackendFacts and are not device test results.
     pub proven_features: Vec<String>,
     pub performance_status: String,
 }
@@ -158,25 +185,41 @@ pub fn validate_backend(
             return Err(AdapterError::MissingFeature((*required).into()));
         }
     }
-    let variant = facts.to_variant("sha256:kernel-map", "reference-decomposition:v1");
-    variant.validate().map_err(AdapterError::InvalidEvidence)?;
+    facts.validate_evidence()?;
     let context = crate::ExecutionContext {
         tenant_scope: plan.tenant_scope.clone(),
-        environment_epoch: plan.environment_epoch.clone(),
+        environment_epoch: facts.environment_epoch.clone(),
         policy_revision: plan.policy_revision.clone(),
         layout_fingerprint: plan.required_layout.clone(),
         device_arch: facts.device_arch.clone(),
         supported_backends: vec![facts.backend.to_string()],
     };
-    plan.select_backend(&context)
+    let selected = plan
+        .select_backend(&context)
         .map_err(AdapterError::PlanRejected)?;
+    // The legacy adapter reports neither kernel mapping nor decomposition.
+    // Keep those two plan-owned values, and compare every reported field to
+    // the selected variant before emitting a receipt. No implicit fallback.
+    if facts.to_variant(
+        &selected.kernel_mapping_digest,
+        &selected.reference_decomposition,
+    ) != *selected
+    {
+        return Err(AdapterError::PlanRejected(
+            ContractError::NoBackendCandidate,
+        ));
+    }
     Ok(AdapterReceipt {
         backend: facts.backend,
         provider_revision: facts.provider_revision.clone(),
         engine_digest: facts.engine_digest.clone(),
         device_arch: facts.device_arch.clone(),
         environment_epoch: facts.environment_epoch.clone(),
-        proven_features: facts.features.clone(),
+        proven_features: spec
+            .required_features
+            .iter()
+            .map(|&name| name.to_owned())
+            .collect(),
         performance_status: spec.performance_status.into(),
     })
 }
@@ -253,6 +296,69 @@ mod tests {
         assert_eq!(receipt.engine_digest, "sha256:engine");
         assert_eq!(receipt.environment_epoch, "env-1");
         assert_eq!(receipt.performance_status, "baseline_required");
+    }
+
+    #[test]
+    fn undeclared_capabilities_do_not_become_registry_evidence() {
+        let backend = FrameworkBackend::Tgi;
+        let mut observed = facts(backend);
+        let baseline = validate_backend(&plan(backend), &observed).unwrap();
+        assert_eq!(baseline.proven_features, ["openai_compatible_api"]);
+        assert_eq!(baseline.performance_status, "compatibility_only");
+        assert!(!adapter_spec(backend).supports_structured_output);
+        observed.features.extend([
+            "structured_output".into(),
+            "openai_compatible_api".into(),
+            "unregistered".into(),
+        ]);
+        let reviewed = validate_backend(&plan(backend), &observed).unwrap();
+        assert_eq!(reviewed, baseline);
+    }
+
+    #[test]
+    fn populated_backend_evidence_cannot_drift_from_the_selected_variant() {
+        for backend in [
+            FrameworkBackend::Vllm,
+            FrameworkBackend::Sglang,
+            FrameworkBackend::TensorRtLlm,
+            FrameworkBackend::Tgi,
+            FrameworkBackend::DeepSpeedFastGen,
+        ] {
+            let plan = plan(backend);
+            let registered = facts(backend);
+            validate_backend(&plan, &registered).unwrap();
+            for replace in [
+                |f: &mut BackendFacts| f.engine_digest = "sha256:other".into(),
+                |f: &mut BackendFacts| f.runtime_abi = "abi-2".into(),
+                |f: &mut BackendFacts| f.provider_revision = "provider-2".into(),
+                |f: &mut BackendFacts| f.precision = "fp32".into(),
+                |f: &mut BackendFacts| f.environment_epoch = "env-2".into(),
+                |f: &mut BackendFacts| f.device_arch = "sm_90".into(),
+                |f: &mut BackendFacts| f.provenance_ref = "prov:2".into(),
+                |f: &mut BackendFacts| f.signature_ref = "sig:2".into(),
+            ] {
+                let mut changed = registered.clone();
+                replace(&mut changed);
+                assert!(
+                    validate_backend(&plan, &changed).is_err(),
+                    "accepted mismatched {changed:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_later_variant_cannot_replace_the_selected_one_during_validation() {
+        let backend = FrameworkBackend::Vllm;
+        let mut plan = plan(backend);
+        let mut second = plan.backend_candidates[0].clone();
+        second.engine_digest = "sha256:second".into();
+        let mut current = facts(backend);
+        current.engine_digest.clone_from(&second.engine_digest);
+        plan.backend_candidates.push(second);
+        assert!(validate_backend(&plan, &current).is_err());
+        plan.backend_candidates.swap(0, 1);
+        assert!(validate_backend(&plan, &current).is_ok());
     }
 
     #[test]

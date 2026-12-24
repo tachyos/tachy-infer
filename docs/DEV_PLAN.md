@@ -1,6 +1,6 @@
 # TachyInfer 开发计划
 
-> 文内版本 **v0.7**（2026-12-22）。
+> 文内版本 **v0.12**（2026-12-24）。
 
 ## 核心原则
 
@@ -76,7 +76,7 @@ I0 已完成 Rust 契约参考切片。I1 已完成 `InferPlan` 硬约束选择�
 
 ## I10–I14 正确性契约与分域执行
 
-承接 [生态备忘录](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/memo/INFERENCE_CORRECTNESS_AND_TENANCY/INFERENCE_CORRECTNESS_AND_TENANCY_MEMO.md)和[联合计划](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/memo/AI_FACTORY_RUNTIME_ORCHESTRATION/JOINT_DEVELOPMENT_PLAN.md)。I9 继续负责路由输入。以下工作均未验收。
+承接 [生态备忘录](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/memo/20261220_001_INFERENCE_CORRECTNESS_AND_TENANCY/INFERENCE_CORRECTNESS_AND_TENANCY_MEMO.md)和[联合计划](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/memo/20261216_001_AI_FACTORY_RUNTIME_ORCHESTRATION/JOINT_DEVELOPMENT_PLAN.md)。I9 继续负责路由输入。以下工作均未验收。
 
 | 阶段 | 交付 | 验收或回退 |
 |---|---|---|
@@ -96,7 +96,33 @@ I0 已完成 Rust 契约参考切片。I1 已完成 `InferPlan` 硬约束选择�
 
 - **I10。** 给同一模型准备小型、四机、八机三种候选输入，明确哪些后端声明支持。按独立样本验算逐 rank 峰值、通信及并发。首个反例取总显存有余但单 rank 溢出，再测工作区与下一阶段准备发生重叠。
 - **I11。** 输出按层、分片和位置划分的必需区间，联调 Connector 逐项映射。先验同组，再验分开的 Prefill 与 Decode。改一处分片归属、尾长、布局、语义或代次，必须失效或走已验证的独立重算。
-- **I12–13。** 由 Warp 验证两个请求共用部署时的增量资源与执行结果。在窗口边缘暂停 Agent，改变工具结果后恢复，逐步对照参考状态。报告可装载、实际启动、输出正确和满足时限四列，任一未测都保留缺口。服务端实测不能由静态估计补齐。
+- **I12–13。** 由 Warp 验证两个 Token 请求共用部署时的增量资源和输出。分别报告可装载、实际启动、输出正确和满足时限。兼容回归另在窗口边缘暂停 Agent，改变工具结果后恢复并逐步对照参考状态。
+
+## 优先交付 Token 用量和质量证据
+
+[生态样例](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/TOKEN_FACTORY_ACCOUNTING.md)与[框架计量](FRAMEWORK_RELATIONSHIP.md)共同约束 I10–I13。先按 `crates/tachy-infer-contracts/src/` 的 `rank_layout.rs`、`correctness.rs` 与 `adapter.rs` 建立单一模型的预期和缺失矩阵。Agent 新增专用能力后置，I14 保持独立。
+
+1. C43 用同一输入回放冷启动、实际复用、部分重算和多 rank 重复计数。TF-06、07 检查框架总量与子集关系。未知细分不按零补齐，价格切换不得改变设备工作量。
+2. C44 以同一输出跨两次尝试，注入旧提交、评价晚到和首字超时。TF-04、10 保留失败开销，只有一次满足质量与服务目标的结果可入分母。另测一个输出 Token、无输出和取消。
+3. C45–C47 固定到达时序、模型能力、分词版本和任务集对比不同后端。逐项复核草稿丢弃、批次有效份额和增量计量开销。TF-12 下缺少质量、时限或实际设备依据时不作性能结论。
+
+## 先交出可检查的计算依赖（D-E42）
+
+优先执行[架构 §3.5](ARCHITECTURE.md)。围绕同一笔 Token 请求，按以下顺序向 Console 和下游交付。现有参考执行器继续作语义对照，`7315` 参考服务保持禁用真实执行。
+
+1. **I10–11，CELL-02。** 固定模型、变体、采样与正确性要求，从输出、后继状态和恢复依赖反推必需图，标出可省计算、免生成区间、原样共享与私有状态。用本轮未读但下一步要读、复用与省略相交、私有改写污染前缀三个反例核对，逐步比较完整输出与后继状态。C43 可从模型预览下钻到依据和保留原因。
+2. **I12，CELL-07。** 按成员给 Exec、Connector 和 Warp 交消费端、布局、有效片段、首次使用与最后读者、增量峰值与回退依赖。区分预填充端与解码端产生首词元的情况。用末片错位及旧变体重放，C44 显示失效位置，缺证不能启用优化。
+3. **I13，C45–C47。** 与引擎原生混部路径对照，分别切换接收准备、分离、组批和获准状态变换。按负载分层输出验证范围、误差、额外缓冲和恢复代价。留出窗口复核，运营侧确认费用。只交技术证据，不把外部方案的层数、精度或配比设为默认。
+
+## 4+2 集群先接入可核实的时延和吞吐
+
+[单引擎观察器](../tools/vllm_observer/README.txt)运行在推理进程之外。按公开模型、实例、入口主机、引擎序号和代次绑定，只输出聚合窗口。当前版本支持实时本机 Prometheus、离线双帧、单实例 bench serve 摘要。重启、计数回绕、缺样和时钟异常撤回当前结果。输出 TPS、每卡 TPS、TTFT、TPOT、排队和前缀查询分别计量。客户端达标请求按原时长复核，不能当作业务合格词元。
+
+现场先核配置修订、权重实际精度和并行映射。按短请求、长上下文、重复前缀与混合负载保存原生基线。逐模型建立注意力和状态布局的支持矩阵，核对全量计算、跨层与跨设备复用的输出及后续状态。只交付已证实的计算依赖和适用负载范围。Console 在“TTFT 与吞吐”“调度分析”和“Token 运营”核对同窗证据。未完成实机对照时，保持原生执行与旁路观察。
+
+当前可在本机复跑三个模型的布局、首缺与共同检查点、独立批准与加载比对、逐 rank 计数和单次前向区间。按[离线检查](../crates/tachy-infer-contracts/examples/check_layout.rs)检查候选。GLM-5.3 的严格 FP16 要求三类精度均相符。GLM-5.3-Flash 的线性递归与卷积恢复点要同时成立。DeepSeek-V4.1-Flash 的跨层共享和索引、尺度、历史均需独立确认。
+
+下一轮向 Connector 线交付[逐卡目标](../../tachy-ecosystem/tests/integration/compute-cell/reproduce.txt)，收回支持组合、首缺和实际读取证据。现场先核对制品、后端和数值，再从已批准的框架版本采集真实使用与前向执行。保留单实例原生对照，分开比较三个模型的首词元与持续吞吐。缺少可信框架来源时不登记实际少算。
 
 ## 性能验收与交付边界
 
@@ -106,6 +132,11 @@ I13 沿用 CT5 的放行条件。按[架构 §7.1](ARCHITECTURE.md)固定模型�
 
 ## 更改记录
 
+- v0.12（2026-12-24）　补入三模型必要组、批准与实装对照、逐段实际计算和实机交接。
+- v0.11（2026-12-23）　加入单引擎增量窗口、客户端基线与候选布局的现场验证顺序。
+- v0.10（2026-12-23）　按 D-E42 优先交付依赖分析、实际消费条件与按负载验证的引擎变体。
+- v0.9（2026-12-23）　更新工厂联合计划以及推理正确性与租户治理的链接。
+- v0.8（2026-12-22）　I10–I13 首先验证 Token 计算、复用、输出范围和晚到质量，保留 Agent 回归。
 - v0.7（2026-12-22）　把逐 rank 验算、数据准备依赖、状态交接和真实服务证据接入 I10–I13。
 - v0.6（2026-12-20）：按 D-E38 区分语义参考、原生性能基线和增量计划的附加成本。
 
@@ -116,3 +147,7 @@ I13 沿用 CT5 的放行条件。按[架构 §7.1](ARCHITECTURE.md)固定模型�
 - v0.1（2026-12-18）：建立 Provider 适配顺序、契约门、性能对照和 Loom/Warp/Console 联合路线。
 - v0.2（2026-12-18）：完成 I1 计划选择和 I2-I6 五类框架 Adapter Registry 契约切片，明确真实运行时证据仍是后续退出条件。
 - v0.3（2026-12-19）：补充 Data Layer `DataPerformanceCommitment` 的不透明引用、Estimate/Reservation 语义、Provider 热路径边界和承诺违约回退门。
+
+## 跨组件消息标准 v1
+
+本仓的模型就绪与框架消费消息遵循生态的 [MESSAGE_PROTOCOL_V1](https://github.com/tachyos/tachy-ecosystem/blob/main/docs/memo/20261223_003_RTX_6000D_TOKEN_FACTORY/MESSAGE_PROTOCOL_V1.md)。ModelReadiness 必须绑定 scope、cluster、domain、instance、deployment、model revision、precision、parallel layout、source.kind、source_revision、generation 和 TTL。ConsumptionEvidence 还必须绑定 attempt、instance、deployment、layout 和 source_revision。generation、scope、attempt 或来源修订不匹配时拒绝使用。external_consumed、external_skipped 和 prefill 保持分列，缺少框架证据时实际少算量保留未知。

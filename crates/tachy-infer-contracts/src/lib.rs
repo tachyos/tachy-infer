@@ -11,6 +11,11 @@ use std::fmt;
 
 pub mod adapter;
 pub mod correctness;
+pub mod preparation;
+pub mod readiness;
+pub use readiness::{ConsumptionEvidence, ModelReadiness, ReadinessReason};
+pub mod rank_layout;
+pub mod usage;
 
 pub fn validate_inference_contract_refs(plan: &str, backend: &str) -> Result<(), ContractError> {
     if tachy_contract_ref::ContractRef::parse_versioned(plan, "tachy-infer", "infer-plan", "v1")
